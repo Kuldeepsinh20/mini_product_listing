@@ -113,16 +113,6 @@ ProductListing/
 
 ---
 
-## Screenshots
-
-No screenshot files are currently committed to the repository. To include screenshots in this documentation, capture the views below and save them in a `screenshots/` folder (for example, `screenshots/product-listing.png`), then replace these placeholders with standard Markdown image links (`![Alt text](screenshots/filename.png)`):
-
-- **Product Listing Page** – *Placeholder: `screenshots/product-listing.png` (Main dashboard showing the header, product summary, and product rows)*
-- **Add Product Form** – *Placeholder: `screenshots/add-product-form.png` (Expanded form with Product Name, Category, Price fields, and Save/Cancel actions)*
-- **Search and Category Filters** – *Placeholder: `screenshots/search-and-filters.png` (Search input and category dropdown filtering the product list)*
-
----
-
 ## Project Setup and Installation
 
 ### Prerequisites
