@@ -146,8 +146,6 @@ ProductListing/
    ```
    Example `.env.local` using the project's supported environment variables (`lib/db.js` reads `DATABASE_URL` first, or falls back to `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`):
    ```env
-   # PostgreSQL connection string
-   DATABASE_URL=postgresql://postgres:your_password@localhost:5432/mini_product_listing
 
    # Optional individual connection settings (used when DATABASE_URL is not set)
    # DB_HOST=localhost
