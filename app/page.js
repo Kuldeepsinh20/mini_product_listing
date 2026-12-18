@@ -1,13 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ProductForm from "@/components/ProductForm";
 import ProductList from "@/components/ProductList";
 import SearchFilter from "@/components/SearchFilter";
 
 export default function HomePage() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+
+  const fetchProducts = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/products");
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to load products.");
+      }
+
+      setProducts(data);
+    } catch (err) {
+      setError(err.message || "Unable to fetch products. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   const handleOpenForm = () => {
     setSuccessMessage("");
@@ -19,6 +46,7 @@ export default function HomePage() {
   };
 
   const handleProductAdded = (createdProduct) => {
+    setProducts((prevProducts) => [createdProduct, ...prevProducts]);
     setShowForm(false);
     setSuccessMessage(`Product "${createdProduct.name}" added successfully.`);
   };
@@ -75,9 +103,14 @@ export default function HomePage() {
             />
           )}
 
-          <SearchFilter />
+          <SearchFilter products={products} />
 
-          <ProductList />
+          <ProductList
+            products={products}
+            loading={loading}
+            error={error}
+            onRetry={fetchProducts}
+          />
         </section>
       </main>
     </div>

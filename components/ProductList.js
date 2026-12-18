@@ -1,27 +1,21 @@
 "use client";
 
-import { useEffect } from "react";
 import useProductStore from "@/store/productStore";
 
-export default function ProductList() {
-  const products = useProductStore((state) => state.products);
-  const searchQuery = useProductStore((state) => state.searchQuery);
+export default function ProductList({ products, loading, error, onRetry }) {
+  const searchText = useProductStore((state) => state.searchText);
   const selectedCategory = useProductStore((state) => state.selectedCategory);
-  const loading = useProductStore((state) => state.loading);
-  const error = useProductStore((state) => state.error);
-  const fetchProducts = useProductStore((state) => state.fetchProducts);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
-
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedSearch = searchText.trim().toLowerCase();
   const filteredProducts = products.filter((product) => {
+    const matchesSearch = product.name
+      .toLowerCase()
+      .includes(normalizedSearch);
     const matchesCategory =
       selectedCategory === "All Categories" ||
       product.category === selectedCategory;
-    const matchesSearch = product.name.toLowerCase().includes(normalizedQuery);
-    return matchesCategory && matchesSearch;
+
+    return matchesSearch && matchesCategory;
   });
 
   if (loading) {
@@ -41,7 +35,7 @@ export default function ProductList() {
         <span>{error}</span>
         <button
           type="button"
-          onClick={fetchProducts}
+          onClick={onRetry}
           className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
         >
           Retry

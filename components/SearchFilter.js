@@ -2,11 +2,10 @@
 
 import useProductStore from "@/store/productStore";
 
-export default function SearchFilter() {
-  const products = useProductStore((state) => state.products);
-  const searchQuery = useProductStore((state) => state.searchQuery);
+export default function SearchFilter({ products }) {
+  const searchText = useProductStore((state) => state.searchText);
   const selectedCategory = useProductStore((state) => state.selectedCategory);
-  const setSearchQuery = useProductStore((state) => state.setSearchQuery);
+  const setSearchText = useProductStore((state) => state.setSearchText);
   const setSelectedCategory = useProductStore(
     (state) => state.setSelectedCategory
   );
@@ -24,8 +23,8 @@ export default function SearchFilter() {
         <input
           id="product-search"
           type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
           placeholder="Search products by name..."
           className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
         />

@@ -1,11 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import useProductStore from "@/store/productStore";
 
 export default function ProductForm({ onCancel, onSuccess }) {
-  const addProduct = useProductStore((state) => state.addProduct);
-
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
@@ -48,16 +45,26 @@ export default function ProductForm({ onCancel, onSuccess }) {
     setSubmitting(true);
 
     try {
-      const createdProduct = await addProduct({
-        name: trimmedName,
-        category: trimmedCategory,
-        price: parsedPrice,
+      const response = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: trimmedName,
+          category: trimmedCategory,
+          price: parsedPrice,
+        }),
       });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to save product.");
+      }
 
       setName("");
       setCategory("");
       setPrice("");
-      onSuccess(createdProduct);
+      onSuccess(data);
     } catch (error) {
       setFormError(error.message || "Failed to save product.");
     } finally {
