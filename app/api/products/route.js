@@ -94,6 +94,13 @@ export async function POST(request) {
     );
   }
 
+  if (parsedPrice > 99999999.99) {
+    return NextResponse.json(
+      { error: "Product price must not exceed 99999999.99." },
+      { status: 400 }
+    );
+  }
+
   try {
     const result = await pool.query(
       "INSERT INTO products (name, category, price) VALUES ($1, $2, $3) RETURNING id, name, category, price, created_at",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function ProductForm({ onCancel, onSuccess }) {
   const [name, setName] = useState("");
@@ -8,9 +8,14 @@ export default function ProductForm({ onCancel, onSuccess }) {
   const [price, setPrice] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmittingRef.current) {
+      return;
+    }
+
     setFormError("");
 
     const trimmedName = name.trim();
@@ -42,6 +47,12 @@ export default function ProductForm({ onCancel, onSuccess }) {
       return;
     }
 
+    if (parsedPrice > 99999999.99) {
+      setFormError("Price must not exceed 99999999.99.");
+      return;
+    }
+
+    isSubmittingRef.current = true;
     setSubmitting(true);
 
     try {
@@ -55,10 +66,17 @@ export default function ProductForm({ onCancel, onSuccess }) {
         }),
       });
 
-      const data = await response.json();
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
 
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to save product.");
+      if (response.status !== 201 || !data || data.id === undefined) {
+        throw new Error(
+          data?.error || `Failed to save product (HTTP ${response.status}).`
+        );
       }
 
       setName("");
@@ -68,6 +86,7 @@ export default function ProductForm({ onCancel, onSuccess }) {
     } catch (error) {
       setFormError(error.message || "Failed to save product.");
     } finally {
+      isSubmittingRef.current = false;
       setSubmitting(false);
     }
   };
