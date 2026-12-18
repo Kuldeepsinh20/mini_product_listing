@@ -1,14 +1,30 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { validateProductInput } from "@/lib/productValidation";
 
-export default function ProductForm({ onCancel, onSuccess }) {
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
-  const [price, setPrice] = useState("");
+export default function ProductForm({
+  initialProduct = null,
+  onCancel,
+  onSuccess,
+}) {
+  const isEditMode = Boolean(initialProduct);
+
+  const [name, setName] = useState(initialProduct?.name || "");
+  const [category, setCategory] = useState(initialProduct?.category || "");
+  const [price, setPrice] = useState(
+    initialProduct ? String(initialProduct.price) : ""
+  );
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    setName(initialProduct?.name || "");
+    setCategory(initialProduct?.category || "");
+    setPrice(initialProduct ? String(initialProduct.price) : "");
+    setFormError("");
+  }, [initialProduct]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -18,37 +34,9 @@ export default function ProductForm({ onCancel, onSuccess }) {
 
     setFormError("");
 
-    const trimmedName = name.trim();
-    const trimmedCategory = category.trim();
-
-    if (!trimmedName) {
-      setFormError("Product name is required.");
-      return;
-    }
-
-    if (!trimmedCategory) {
-      setFormError("Category is required.");
-      return;
-    }
-
-    if (price.trim() === "") {
-      setFormError("Price is required.");
-      return;
-    }
-
-    const parsedPrice = Number(price);
-    if (!Number.isFinite(parsedPrice)) {
-      setFormError("Please enter a valid number for price.");
-      return;
-    }
-
-    if (parsedPrice < 0) {
-      setFormError("Price must not be negative.");
-      return;
-    }
-
-    if (parsedPrice > 99999999.99) {
-      setFormError("Price must not exceed 99999999.99.");
+    const validation = validateProductInput({ name, category, price });
+    if (validation.error) {
+      setFormError(validation.error);
       return;
     }
 
@@ -56,14 +44,16 @@ export default function ProductForm({ onCancel, onSuccess }) {
     setSubmitting(true);
 
     try {
-      const response = await fetch("/api/products", {
-        method: "POST",
+      const endpoint = isEditMode
+        ? `/api/products/${initialProduct.id}`
+        : "/api/products";
+      const method = isEditMode ? "PUT" : "POST";
+      const expectedStatus = isEditMode ? 200 : 201;
+
+      const response = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: trimmedName,
-          category: trimmedCategory,
-          price: parsedPrice,
-        }),
+        body: JSON.stringify(validation.data),
       });
 
       let data = null;
@@ -73,15 +63,18 @@ export default function ProductForm({ onCancel, onSuccess }) {
         data = null;
       }
 
-      if (response.status !== 201 || !data || data.id === undefined) {
+      if (response.status !== expectedStatus || !data || data.id === undefined) {
         throw new Error(
           data?.error || `Failed to save product (HTTP ${response.status}).`
         );
       }
 
-      setName("");
-      setCategory("");
-      setPrice("");
+      if (!isEditMode) {
+        setName("");
+        setCategory("");
+        setPrice("");
+      }
+
       onSuccess(data);
     } catch (error) {
       setFormError(error.message || "Failed to save product.");
@@ -97,7 +90,9 @@ export default function ProductForm({ onCancel, onSuccess }) {
       noValidate
       className="rounded-lg border border-gray-200 bg-white p-5"
     >
-      <h3 className="text-base font-semibold text-gray-900">Add New Product</h3>
+      <h3 className="text-base font-semibold text-gray-900">
+        {isEditMode ? "Edit Product" : "Add New Product"}
+      </h3>
 
       {formError && (
         <div
@@ -156,7 +151,7 @@ export default function ProductForm({ onCancel, onSuccess }) {
             id="product-price"
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="e.g. 2499.00"
@@ -179,7 +174,13 @@ export default function ProductForm({ onCancel, onSuccess }) {
           disabled={submitting}
           className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
         >
-          {submitting ? "Saving..." : "Save Product"}
+          {isEditMode
+            ? submitting
+              ? "Updating..."
+              : "Update Product"
+            : submitting
+              ? "Saving..."
+              : "Save Product"}
         </button>
       </div>
     </form>

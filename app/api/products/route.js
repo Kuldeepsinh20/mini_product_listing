@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import pool from "@/lib/db";
+import { validateProductInput } from "@/lib/productValidation";
 
 export async function GET() {
   try {
@@ -28,83 +29,17 @@ export async function POST(request) {
     );
   }
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json(
-      { error: "Request body must be a JSON object." },
-      { status: 400 }
-    );
+  const validation = validateProductInput(body);
+  if (validation.error) {
+    return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const { name, category, price } = body;
-
-  if (typeof name !== "string" || name.trim() === "") {
-    return NextResponse.json(
-      { error: "Product name is required and cannot be empty." },
-      { status: 400 }
-    );
-  }
-
-  const trimmedName = name.trim();
-  if (trimmedName.length > 100) {
-    return NextResponse.json(
-      { error: "Product name must be 100 characters or fewer." },
-      { status: 400 }
-    );
-  }
-
-  if (typeof category !== "string" || category.trim() === "") {
-    return NextResponse.json(
-      { error: "Product category is required and cannot be empty." },
-      { status: 400 }
-    );
-  }
-
-  const trimmedCategory = category.trim();
-  if (trimmedCategory.length > 50) {
-    return NextResponse.json(
-      { error: "Product category must be 50 characters or fewer." },
-      { status: 400 }
-    );
-  }
-
-  if (
-    price === undefined ||
-    price === null ||
-    (typeof price !== "number" && typeof price !== "string") ||
-    String(price).trim() === ""
-  ) {
-    return NextResponse.json(
-      { error: "Product price is required." },
-      { status: 400 }
-    );
-  }
-
-  const parsedPrice = Number(price);
-  if (!Number.isFinite(parsedPrice)) {
-    return NextResponse.json(
-      { error: "Product price must be a valid number." },
-      { status: 400 }
-    );
-  }
-
-  if (parsedPrice < 0) {
-    return NextResponse.json(
-      { error: "Product price must not be negative." },
-      { status: 400 }
-    );
-  }
-
-  if (parsedPrice > 99999999.99) {
-    return NextResponse.json(
-      { error: "Product price must not exceed 99999999.99." },
-      { status: 400 }
-    );
-  }
+  const { name, category, price } = validation.data;
 
   try {
     const result = await pool.query(
       "INSERT INTO products (name, category, price) VALUES ($1, $2, $3) RETURNING id, name, category, price, created_at",
-      [trimmedName, trimmedCategory, parsedPrice]
+      [name, category, price]
     );
 
     return NextResponse.json(result.rows[0], { status: 201 });
